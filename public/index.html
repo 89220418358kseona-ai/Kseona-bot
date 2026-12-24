@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KseonaUP</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #141926; color: #e8edf5; }
+    .app { max-width: 480px; margin: 0 auto; min-height: 100vh; background: #171d2b; display: flex; flex-direction: column; padding-bottom: 10px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; background: #1b2232; }
+    .logo { font-style: italic; font-weight: 900; font-size: 19px; color: #fff; }
+    .logo span { color: #ffc857; }
+    .top-right { display: flex; align-items: center; gap: 6px; }
+    .stars-badge { background: #252d40; border-radius: 14px; padding: 4px 10px; display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 800; color: #ffc857; }
+    .top-up { background: #6c63ff; border: none; border-radius: 14px; color: #fff; font-weight: 800; padding: 6px 10px; font-size: 12px; }
+    .avatar { width: 28px; height: 28px; border-radius: 50%; background: #05070c; border: 2px solid #39445c; }
+    .tabs { display: flex; gap: 6px; margin: 8px 10px; background: #232b3d; padding: 4px; border-radius: 14px; }
+    .tabs button { flex: 1; background: transparent; border: none; border-radius: 10px; color: #8b96a8; font-weight: 800; padding: 10px; font-size: 14px; }
+    .tabs button.active { background: #6c63ff; color: #fff; }
+    .page { display: none; padding: 0 10px; }
+    .page.active { display: block; }
+    .wheel-area { display: flex; flex-direction: column; align-items: center; padding: 4px 0 6px; position: relative; }
+    .wheel-outer { width: 250px; height: 250px; border-radius: 50%; background: radial-gradient(circle, #1a2233 0 56%, #2a3550 56% 100%); border: 6px solid #232c42; box-shadow: 0 0 0 2px #101520, inset 0 0 24px #000; position: relative; display: flex; align-items: center; justify-content: center; }
+    .wheel-ticks { position: absolute; inset: -2px; border-radius: 50%; background: repeating-conic-gradient(#4a5875 0 1deg, transparent 1deg 10deg); -webkit-mask: radial-gradient(circle, transparent 0 68%, #000 68% 72%, transparent 72%); mask: radial-gradient(circle, transparent 0 68%, #000 68% 72%, transparent 72%); opacity: .7; }
+    .wheel-sector { position: absolute; inset: 8px; border-radius: 50%; background: conic-gradient(from 0deg, rgba(255, 200, 87, .95) var(--deg, 0deg), transparent var(--deg, 0deg) 360deg); -webkit-mask: radial-gradient(circle, transparent 0 70%, #000 70% 100%); mask: radial-gradient(circle, transparent 0 70%, #000 70% 100%); filter: drop-shadow(0 0 8px #ffc857); pointer-events: none; z-index: 1; transform: rotate(-90deg); }
+    .wheel-inner { width: 150px; height: 150px; border-radius: 50%; background: #1a2233; border: 2px solid #2c3852; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; z-index: 2; }
+    .wheel-plus { width: 38px; height: 38px; border-radius: 50%; border: 2px solid #3d4c6b; display: flex; align-items: center; justify-content: center; color: #cfd6e6; font-size: 20px; background: #1d263a; }
+    .wheel-text { font-size: 14px; font-weight: 800; color: #e8edf5; text-align: center; padding: 0 10px; }
+    .wheel-pointer-layer { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; z-index: 5; display: flex; align-items: center; justify-content: center; transition: transform 3s cubic-bezier(.2,.7,.2,1); transform-origin: 50% 50%; }
+    .wheel-pointer { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-bottom: 26px solid #ffd166; filter: drop-shadow(0 0 8px rgba(255,209,102,.8)); }
+    .chance-line { margin-top: 18px; font-size: 14px; font-weight: 800; color: #cfd6e6; }
+    .pick-row { display: flex; gap: 8px; padding: 8px 10px; }
+    .pick-box { flex: 1; background: #1d2434; border: 1px solid #2e3a52; border-radius: 14px; padding: 8px 10px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .pick-label { font-size: 11px; color: #8b96a8; margin-bottom: 4px; }
+    .pick-title { font-size: 13px; font-weight: 800; color: #e8edf5; }
+    .pick-sub { font-size: 10px; color: #8b96a8; }
+    .pick-plus { width: 32px; height: 32px; border-radius: 50%; background: #2a3448; border: 1px solid #3c4a66; display: flex; align-items: center; justify-content: center; font-size: 18px; color: #cfd6e6; flex-shrink: 0; }
+    .pick-arrow { width: 34px; height: 34px; border-radius: 50%; background: #2a3448; display: flex; align-items: center; justify-content: center; color: #e8edf5; font-weight: 900; margin: 0 -4px; z-index: 3; border: 2px solid #1d2434; }
+    .mult-row { display: flex; align-items: center; gap: 6px; padding: 4px 10px 8px; }
+    .mult-buttons { display: flex; gap: 6px; }
+    .mult-buttons button { background: #1d2434; border: 1px solid #2e3a52; border-radius: 10px; color: #cfd6e6; font-weight: 800; padding: 8px 10px; font-size: 13px; }
+    .mult-buttons button.active { background: #6c63ff; border-color: #6c63ff; color: #fff; }
+    .mode-switch { display: flex; background: #1d2434; border: 1px solid #2e3a52; border-radius: 12px; padding: 2px; margin-left: auto; }
+    .mode-switch button { background: transparent; border: none; color: #8b96a8; padding: 6px 10px; border-radius: 10px; font-size: 13px; font-weight: 800; }
+    .mode-switch button.active { background: #6c63ff; color: #fff; }
+    .toggle-row { display: flex; align-items: center; gap: 8px; padding: 2px 10px 8px; }
+    .toggle-pill { display: flex; align-items: center; gap: 6px; background: #ffd166; color: #1a2232; font-weight: 900; font-size: 12px; padding: 6px 10px; border-radius: 14px; }
+    .toggle-star { color: #ffc857; font-size: 18px; }
+    .toggle-indicator { width: 34px; height: 22px; border-radius: 12px; background: #2a3448; position: relative; border: 1px solid #3c4a66; }
+    .toggle-indicator::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #8b96a8; }
+    .bet-box { margin: 0 10px 8px; background: #1d2434; border: 1px solid #2e3a52; border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; color: #8b96a8; font-size: 13px; font-weight: 700; }
+    .bet-box input { background: transparent; border: none; outline: none; color: #ffc857; font-size: 16px; font-weight: 900; text-align: right; width: 100px; }
+    .improve-btn { margin: 0 10px 8px; border: none; border-radius: 14px; background: #232c42; color: #8b96a8; padding: 12px; text-align: center; font-weight: 800; font-size: 14px; line-height: 1.3; }
+    .improve-btn span { display: block; font-size: 11px; font-weight: 600; opacity: .8; }
+    .improve-btn.active { background: linear-gradient(90deg, #6c63ff, #9b6bff); color: #fff; }
+    .status { text-align: center; font-size: 12px; color: #8b96a8; min-height: 16px; margin-bottom: 6px; }
+    .bottom-nav { display: flex; gap: 4px; padding: 6px 10px 0; }
+    .bottom-nav button { flex: 1; background: #1d2434; border: 1px solid #2e3a52; color: #8b96a8; font-size: 12px; font-weight: 800; padding: 10px 2px; border-radius: 16px; }
+    .bottom-nav button.active { background: #2b3550; color: #fff; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: none; align-items: center; justify-content: center; z-index: 50; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: 90%; max-width: 420px; background: #1d2434; border: 1px solid #2e3a52; border-radius: 18px; padding: 14px; max-height: 70vh; overflow-y: auto; }
+    .modal h3 { margin: 0 0 10px; font-size: 16px; }
+    .gift-item { display: flex; justify-content: space-between; align-items: center; background: #232c42; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; border: 1px solid #2e3a52; }
+    .gift-item:active { opacity: .8; }
+    .gift-name { font-size: 14px; font-weight: 800; }
+    .gift-price { color: #ffc857; font-weight: 800; font-size: 13px; }
+    .modal-close { width: 100%; margin-top: 6px; padding: 10px; border: none; border-radius: 10px; background: #2a3448; color: #cfd6e6; font-weight: 800; }
+    .mines-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 10px 0; }
+    .mine-cell { aspect-ratio: 1/1; border-radius: 10px; background: #232b3d; border: 2px solid #34425c; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; cursor: pointer; transition: transform .1s, background .2s; }
+    .mine-cell:active { transform: scale(.95); }
+    .mine-cell.opened { cursor: default; }
+    .mine-cell.win { background: #35d07f; color: #06200f; border-color: #35d07f; }
+    .mine-cell.lose { background: #ff5c5c; color: #2a0000; border-color: #ff5c5c; }
+    .mine-cell.rare { background: #ffc857; color: #1a2232; border-color: #ffc857; }
+    .mines-row { display: flex; gap: 8px; margin-top: 10px; }
+    .mines-row button { flex: 1; border: none; border-radius: 12px; padding: 13px; font-weight: 800; font-size: 14px; color: #fff; }
+    .mines-row .start { background: #6c63ff; }
+    .mines-row .cashout { background: #35d07f; color: #06200f; }
+    .mines-row button:disabled { opacity: .4; }
+    .gift-btn { width: 100%; background: #1d2434; border: 1px solid #2e3a52; border-radius: 12px; color: #dfe6f3; font-weight: 800; padding: 10px; margin-bottom: 8px; }
+    .gift-btn.active { background: #ffc857; color: #1a2232; border-color: #ffc857; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="logo">Kseona<span>UP</span></div>
+    <div class="top-right">
+      <div class="stars-badge">⭐ <span id="balance">200</span></div>
+      <button class="top-up" id="topUpBtn">Пополнить</button>
+      <div class="avatar"></div>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="active" data-tab="upg">Апгрейдер</button>
+    <button data-tab="mines">Мины</button>
+  </div>
+  <div class="page active" id="page-upg">
+    <div class="wheel-area">
+      <div class="wheel-outer" id="wheel">
+        <div class="wheel-ticks"></div>
+        <div class="wheel-sector" id="wheelSector"></div>
+        <div class="wheel-inner">
+          <div class="wheel-plus">+</div>
+          <div class="wheel-text" id="wheelText">×4</div>
+        </div>
+        <div class="wheel-pointer-layer" id="pointerLayer">
+          <div class="wheel-pointer"></div>
+        </div>
+      </div>
+      <div class="chance-line">Шанс улучшения <span id="chanceVal">30 %</span></div>
+    </div>
+    <div class="pick-row">
+      <div class="pick-box" id="pickYourGift">
+        <div class="pick-plus">+</div>
+        <div><div class="pick-label">Ваш подарок</div><div class="pick-title" id="yourGiftTitle">Выбрать</div><div class="pick-sub" id="yourGiftSub">подарки или ⭐</div></div>
+      </div>
+      <div class="pick-arrow">→</div>
+      <div class="pick-box" id="pickWantGift">
+        <div class="pick-plus">+</div>
+        <div><div class="pick-label">Хочу получить</div><div class="pick-title" id="wantGiftTitle">Выбрать</div><div class="pick-sub" id="wantGiftSub">из всех подарков</div></div>
+      </div>
+    </div>
+    <div class="mult-row">
+      <div class="mult-buttons" id="multButtons">
+        <button data-m="2" data-c="50">×2</button>
+        <button class="active" data-m="4" data-c="30">×4</button>
+        <button data-m="8" data-c="15">×8</button>
+        <button data-m="16" data-c="1">×16</button>
+      </div>
+      <div class="mode-switch"><button class="active">🎁</button><button>🔫</button></div>
+    </div>
+    <div class="toggle-row">
+      <div class="toggle-pill">× Множитель</div>
+      <div class="toggle-star">⭐</div>
+      <div class="toggle-indicator"></div>
+    </div>
+    <div class="bet-box">
+      <span id="betLabel">Добавьте подарок или сумму с баланса</span>
+      <input type="number" id="bet" value="10" min="10" />
+    </div>
+    <button class="improve-btn active" id="improve">⌃ Улучшить<span id="improveSub">выберите подарок или введите ставку</span></button>
+    <div class="status" id="status"></div>
+  </div>
+  <div class="page" id="page-mines">
+    <div class="bet-box" style="margin-top:10px">
+      <span>Ставка (10–200⭐)</span>
+      <input type="number" id="minesBet" value="10" min="10" max="200" />
+    </div>
+    <button class="gift-btn" id="minesGiftMode">🎁 Ставить подарок</button>
+    <div class="mines-grid" id="minesGrid"></div>
+    <div class="mines-row">
+      <button class="start" id="minesStart">Начать игру</button>
+      <button class="cashout" id="minesCashout" disabled>Забрать</button>
+    </div>
+    <div class="status" id="minesStatus">Нажми «Начать игру»</div>
+  </div>
+  <div class="bottom-nav">
+    <button class="active">Игры</button>
+    <button>Кейсы</button>
+    <button>Задания</button>
+    <button>Бонусы</button>
+  </div>
+</div>
+<div class="modal-backdrop" id="payModal">
+  <div class="modal">
+    <h3>Оплата и вывод</h3>
+    <div style="font-size:13px;color:#cfd6e6;line-height:1.5;margin-bottom:10px">
+      <b>Пополнение:</b> доступно в рублях и звёздах.<br>
+      <b>Вывод:</b> только в звёздах, минимум 500⭐.
+    </div>
+    <button class="modal-close" style="background:#6c63ff;color:#fff;margin-bottom:8px" id="btnTopupReq">📥 Открыть заявку на пополнение</button>
+    <button class="modal-close" style="background:#2a3448;color:#fff;margin-bottom:8px" id="btnWithdrawReq">📤 Открыть заявку на снятие звёзд с игрового счёта</button>
+    <button class="modal-close" id="btnStarsTopup">⭐ Пополнить звёздами</button>
+    <button class="modal-close" id="payModalClose">Закрыть</button>
+  </div>
+</div>
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <h3 id="modalTitle">Выберите подарок</h3>
+    <div id="giftList"></div>
+    <button class="modal-close" id="modalClose">Закрыть</button>
+  </div>
+</div>
+<script>
+  const tg = window.Telegram?.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
+  const userId = tg?.initDataUnsafe?.user?.id || 1;
+  const username = tg?.initDataUnsafe?.user?.username || '';
+  const GIFTS = [
+    { icon: '🌹', name: 'Роза', price: 25 },
+    { icon: '⛄', name: 'Снеговик', price: 70 },
+    { icon: '⭐', name: 'Звезда', price: 100 },
+    { icon: '🎂', name: 'Торт', price: 50 },
+    { icon: '🎁', name: 'Подарок', price: 25 },
+    { icon: '🎄', name: 'Ёлка', price: 150 },
+    { icon: '💎', name: 'Алмаз', price: 100 },
+    { icon: '🧸', name: 'Мишка', price: 15 },
+    { icon: '💯', name: '100', price: 250 }
+  ];
+  let balance = 200;
+  let selectedYourGift = null;
+  let selectedWantGift = null;
+  const balanceEl = document.getElementById('balance');
+  function renderBalance() { balanceEl.textContent = Math.round(balance); }
+  function addBalance(n) { balance = Math.max(0, balance + n); renderBalance(); }
+  renderBalance();
+  async function loadBalanceFromServer() {
+    try {
+      const r = await fetch('/api/balance/' + userId);
+      const d = await r.json();
+      balance = d.balance;
+      renderBalance();
+    } catch (e) {}
+  }
+  loadBalanceFromServer();
+  document.querySelectorAll('.tabs button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('page-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+  const chanceEl = document.getElementById('chanceVal');
+  const wheelText = document.getElementById('wheelText');
+  const wheelSector = document.getElementById('wheelSector');
+  const pointerLayer = document.getElementById('pointerLayer');
+  const statusEl = document.getElementById('status');
+  const betInput = document.getElementById('bet');
+  const improveBtn = document.getElementById('improve');
+  const yourGiftTitle = document.getElementById('yourGiftTitle');
+  const yourGiftSub = document.getElementById('yourGiftSub');
+  const wantGiftTitle = document.getElementById('wantGiftTitle');
+  const wantGiftSub = document.getElementById('wantGiftSub');
+  const betLabel = document.getElementById('betLabel');
+  let mult = 4;
+  let chance = 30;
+  let spinning = false;
+  let pointerRotation = 0;
+  function setSectorPercent(percent) {
+    const deg = percent * 3.6;
+    wheelSector.style.setProperty('--deg', deg + 'deg');
+  }
+  setSectorPercent(30);
+  document.querySelectorAll('#multButtons button').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('#multButtons button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      mult = Number(btn.dataset.m);
+      chance = Number(btn.dataset.c);
+      chanceEl.textContent = chance + ' %';
+      wheelText.textContent = '×' + mult;
+      setSectorPercent(chance);
+    };
+  });
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const modalTitle = document.getElementById('modalTitle');
+  const giftList = document.getElementById('giftList');
+  let modalMode = 'your';
+  function openGiftModal(mode) {
+    modalMode = mode;
+    modalTitle.textContent = mode === 'your' ? 'Ваш подарок' : 'Хочу получить';
+    giftList.innerHTML = '';
+    GIFTS.forEach(g => {
+      const item = document.createElement('div');
+      item.className = 'gift-item';
+      item.innerHTML = `<div class="gift-name">${g.icon} ${g.name}</div><div class="gift-price">${g.price}⭐</div>`;
+      item.onclick = () => {
+        if (modalMode === 'your') {
+          selectedYourGift = g;
+          yourGiftTitle.textContent = `${g.icon} ${g.name}`;
+          yourGiftSub.textContent = `${g.price}⭐`;
+          betLabel.textContent = 'Подарок выбран, ставка в звёздах не нужна';
+        } else {
+          selectedWantGift = g;
+          wantGiftTitle.textContent = `${g.icon} ${g.name}`;
+          wantGiftSub.textContent = `${g.price}⭐`;
+        }
+        modalBackdrop.classList.remove('open');
+      };
+      giftList.appendChild(item);
+    });
+    modalBackdrop.classList.add('open');
+  }
+  document.getElementById('pickYourGift').onclick = () => openGiftModal('your');
+  document.getElementById('pickWantGift').onclick = () => openGiftModal('want');
+  document.getElementById('modalClose').onclick = () => modalBackdrop.classList.remove('open');
+  modalBackdrop.onclick = (e) => { if (e.target === modalBackdrop) modalBackdrop.classList.remove('open'); };
+  improveBtn.onclick = () => {
+    if (spinning) return;
+    let bet = 0;
+    let useGift = !!selectedYourGift;
+    if (useGift) { bet = selectedYourGift.price; }
+    else {
+      bet = Number(betInput.value);
+      if (!Number.isFinite(bet) || bet < 10) { statusEl.textContent = 'Минимальная ставка 10⭐'; return; }
+      if (bet > balance) { statusEl.textContent = 'Недостаточно звёзд'; return; }
+    }
+    if (!useGift) addBalance(-bet);
+    spinning = true;
+    statusEl.textContent = 'Крутим...';
+    wheelText.textContent = '...';
+    pointerRotation += 720 + Math.floor(Math.random() * 360);
+    pointerLayer.style.transform = `rotate(${pointerRotation}deg)`;
+    setTimeout(() => {
+      const win = Math.random() * 100 < chance;
+      spinning = false;
+      if (win) {
+        const payout = bet * mult;
+        addBalance(payout);
+        wheelText.textContent = `×${mult}`;
+        statusEl.textContent = `✅ Выигрыш +${payout}⭐`;
+        if (useGift) {
+          selectedYourGift = null;
+          yourGiftTitle.textContent = 'Выбрать';
+          yourGiftSub.textContent = 'подарки или ⭐';
+          betLabel.textContent = 'Добавьте подарок или сумму с баланса';
+        }
+      } else {
+        wheelText.textContent = '0';
+        statusEl.textContent = useGift ? '❌ Подарок сгорел' : `❌ Проигрыш -${bet}⭐`;
+        if (useGift) {
+          selectedYourGift = null;
+          yourGiftTitle.textContent = 'Выбрать';
+          yourGiftSub.textContent = 'подарки или ⭐';
+          betLabel.textContent = 'Добавьте подарок или сумму с баланса';
+        }
+      }
+    }, 3100);
+  };
+  const minesGrid = document.getElementById('minesGrid');
+  const minesBet = document.getElementById('minesBet');
+  const minesStart = document.getElementById('minesStart');
+  const minesCashout = document.getElementById('minesCashout');
+  const minesStatus = document.getElementById('minesStatus');
+  const minesGiftMode = document.getElementById('minesGiftMode');
+  let minesGame = null;
+  let useGiftMines = false;
+  let roundCounter = 0;
+  minesGiftMode.onclick = function () {
+    useGiftMines = !useGiftMines;
+    this.classList.toggle('active', useGiftMines);
+    this.textContent = useGiftMines ? '🎁 Подарок выбран' : '🎁 Ставить подарок';
+  };
+  const cellEls = [];
+  (function buildMinesGrid() {
+    minesGrid.innerHTML = '';
+    for (let i = 0; i < 25; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'mine-cell';
+      cell.dataset.index = i;
+      cell.addEventListener('click', () => onMineClick(i, cell));
+      minesGrid.appendChild(cell);
+      cellEls.push(cell);
+    }
+  })();
+  function resetGridVisual() {
+    cellEls.forEach(cell => { cell.className = 'mine-cell'; cell.textContent = ''; });
+  }
+  function pickMinesPrize(bet, isRare) {
+    if (isRare) {
+      const rarePools = [[50, 70], [100, 150], [160, 230]];
+      const pool = rarePools[Math.floor(Math.random() * rarePools.length)];
+      return Math.floor(pool[0] + Math.random() * (pool[1] - pool[0] + 1));
+    }
+    if (bet <= 30) return Math.random() < 0.5 ? 5 : 35;
+    if (bet <= 60) return Math.random() < 0.5 ? 20 : 70;
+    if (bet <= 140) return Math.random() < 0.5 ? 45 : 150;
+    return Math.random() < 0.5 ? 100 : 230;
+  }
+  minesStart.onclick = () => {
+    const bet = Number(minesBet.value);
+    if (!useGiftMines) {
+      if (!Number.isFinite(bet) || bet < 10 || bet > 200) { minesStatus.textContent = 'Ставка от 10 до 200⭐'; return; }
+      if (bet > balance) { minesStatus.textContent = 'Недостаточно звёзд'; return; }
+      addBalance(-bet);
+    }
+    roundCounter++;
+    const winSet = new Set();
+    while (winSet.size < 8) winSet.add(Math.floor(Math.random() * 25));
+    minesGame = { bet, winSet, opened: new Set(), currentWin: 0, active: true, useGift: useGiftMines };
+    resetGridVisual();
+    minesStatus.textContent = 'Игра началась. Открывай клетки.';
+    minesCashout.disabled = false;
+  };
+  function onMineClick(i, cell) {
+    if (!minesGame || !minesGame.active || minesGame.opened.has(i)) return;
+    minesGame.opened.add(i);
+    cell.classList.add('opened');
+    if (minesGame.winSet.has(i)) {
+      const isRare = (roundCounter % 3 === 0 || roundCounter % 4 === 0) && Math.random() < 0.25;
+      const prize = pickMinesPrize(minesGame.bet, isRare);
+      minesGame.currentWin += prize;
+      cell.classList.add(isRare ? 'rare' : 'win');
+      cell.textContent = '+' + prize;
+      minesStatus.textContent = `Выигрыш: +${prize}⭐. Всего: ${minesGame.currentWin}⭐.`;
+    } else {
+      cell.classList.add('lose');
+      cell.textContent = '💣';
+      minesGame.active = false;
+      minesStatus.textContent = `Мины! Ты потерял ставку ${minesGame.bet}⭐.`;
+      minesCashout.disabled = true;
+    }
+  }
+  minesCashout.addEventListener('click', () => {
+    if (!minesGame || !minesGame.active) return;
+    minesGame.active = false;
+    if (!minesGame.useGift) addBalance(minesGame.currentWin);
+    minesStatus.textContent = `Забрал ${minesGame.currentWin}⭐.`;
+    minesCashout.disabled = true;
+  });
+  const payModal = document.getElementById('payModal');
+  document.getElementById('topUpBtn').onclick = () => payModal.classList.add('open');
+  document.getElementById('payModalClose').onclick = () => payModal.classList.remove('open');
+  payModal.onclick = (e) => { if (e.target === payModal) payModal.classList.remove('open'); };
+  document.getElementById('btnStarsTopup').onclick = async () => {
+    const s = prompt('Сколько звёзд пополнить?', '50');
+    if (!s) return;
+    const amount = Number(s);
+    if (!amount || amount < 1) return alert('Введите число');
+    const r = await fetch('/api/invoice', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, amount })
+    });
+    const d = await r.json();
+    if (d.invoiceUrl) {
+      if (window.Telegram?.WebApp?.openInvoice) {
+        window.Telegram.WebApp.openInvoice(d.invoiceUrl, (status) => {
+          if (status === 'paid') loadBalanceFromServer();
+        });
+      } else {
+        window.open(d.invoiceUrl, '_blank');
+      }
+    } else {
+      alert('Ошибка: ' + (d.error || 'не удалось создать счёт'));
+    }
+  };
+  document.getElementById('btnTopupReq').onclick = async () => {
+    const s = prompt('Сумма пополнения в рублях?', '100');
+    if (!s) return;
+    const amountRub = Number(s);
+    if (!amountRub || amountRub < 1) return alert('Введите число');
+    const r = await fetch('/api/topup-request', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, username, amountRub })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      alert('Заявка на пополнение создана: ' + d.id + '\nАдминистратор свяжется с вами.');
+      payModal.classList.remove('open');
+    } else {
+      alert('Ошибка: ' + (d.error || 'не удалось создать заявку'));
+    }
+  };
+  document.getElementById('btnWithdrawReq').onclick = async () => {
+    const s = prompt('Сумма вывода в звёздах (минимум 500):', '500');
+    if (!s) return;
+    const amount = Number(s);
+    if (!amount || amount < 500) return alert('Минимум 500⭐');
+    const r = await fetch('/api/withdraw', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, username, amount })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      alert('Заявка на вывод #' + d.id + ' создана.');
+      loadBalanceFromServer();
+      payModal.classList.remove('open');
+    } else {
+      alert('Ошибка: ' + (d.error || 'не удалось создать заявку'));
+    }
+  };
+</script>
+</body>
+</html>
